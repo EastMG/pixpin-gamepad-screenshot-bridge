@@ -28,7 +28,7 @@ if (-not $InstallDir) { $InstallDir = Join-Path $env:LOCALAPPDATA 'ShareBridge' 
 Stop-ScheduledTask -TaskName 'ShareBridge' -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -like '*ShareBridge.ps1*' } |
-    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch {} }
+    ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch { Write-Verbose ("skip process: " + $_.Exception.Message) } }
 Unregister-ScheduledTask -TaskName 'ShareBridge' -Confirm:$false -ErrorAction SilentlyContinue
 Write-Host '已移除计划任务并结束监听进程' -ForegroundColor Green
 
