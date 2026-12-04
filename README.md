@@ -32,7 +32,11 @@ PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, Sh
 2. **以管理员身份**运行：
 
 ```powershell
+# 默认：方案 A（wscript + VBS，Win10/11 通用）
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1
+
+# 或者：方案 B（conhost --headless，仅 Win11 22H2+）
+powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher conhost
 ```
 
 安装脚本会：
@@ -41,6 +45,17 @@ powershell -ExecutionPolicy Bypass -File .\install\install.ps1
 - 注册登录自启的计划任务 `ShareBridge`（最高权限）
 - 关闭 Xbox Game Bar 的截图/录制（`AppCaptureEnabled=0`、`GameDVR_Enabled=0`），否则 Share 会先被 Game Bar 吃掉
 - 立即启动监听，托盘出现图标
+
+### 启动方式（两种，选一个）
+
+用计划任务直接跑 `powershell.exe` 会在登录时**弹出终端窗口**（Windows Terminal 控制台委派让 `-WindowStyle Hidden` 失效）。仓库提供两种零窗口的启动方式：
+
+| 方案 | 动作 | 适用 | 代价 |
+|---|---|---|---|
+| **A（默认）** | `wscript.exe` + VBS 壳 | Win10 / Win11 | 任务瞬间 `0x0`，靠脚本内互斥体防重复 |
+| **B** | `conhost.exe --headless` | **仅 Win11 22H2+** | 任务长期 `0x41301`（运行中），状态可信 |
+
+细节、原理、验证与回滚见 [docs/launchers.md](docs/launchers.md)。
 
 如果 PixPin 不在默认位置，安装时指定：
 

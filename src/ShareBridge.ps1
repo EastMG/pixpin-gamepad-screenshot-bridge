@@ -9,6 +9,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# --- 单实例护栏 ---------------------------------------------------------
+# 方案 A（wscript + VBS）启动时 wscript 立刻退出，计划任务的 IgnoreNew 不再防重复，
+# 这里用命名互斥体兜底：第二个实例直接退出。
+$mutex    = $null
+$acquired = $false
+foreach ($name in @('Global\ShareBridge-SingleInstance', 'Local\ShareBridge-SingleInstance')) {
+    try { $mutex = New-Object System.Threading.Mutex($false, $name); break }
+    catch { $mutex = $null }
+}
+if ($mutex) {
+    try { $acquired = $mutex.WaitOne(0) }
+    catch [System.Threading.AbandonedMutexException] { $acquired = $true }
+    if (-not $acquired) { exit 0 }
+}
+
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
@@ -225,4 +241,12 @@ public class ShareBridge : Form
 [ShareBridge]::ConfigPath  = $ConfigPath
 [ShareBridge]::SaveDir     = $SaveDir
 
-[System.Windows.Forms.Application]::Run((New-Object ShareBridge))
+try {
+    [System.Windows.Forms.Application]::Run((New-Object ShareBridge))
+}
+finally {
+    if ($acquired -and $mutex) {
+        try { $mutex.ReleaseMutex() } catch { Write-Verbose ("release mutex: " + $_.Exception.Message) }
+        $mutex.Dispose()
+    }
+}
