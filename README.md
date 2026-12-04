@@ -1,119 +1,121 @@
-# PixPin 手柄截图桥
+# PixPin Gamepad Screenshot Bridge
 
-**PixPin Gamepad Screenshot Bridge** — 把 **Xbox Series 手柄（Xbox Wireless Controller）的 Share 键**绑到 [PixPin](https://pixpin.cn) 截图。
+English | [简体中文](README_zh.md)
 
-Windows 会把 Share 键交给 Xbox Game Bar（按一下弹 Game Bar 截图），而 PixPin 的快捷键走 `RegisterHotKey`，根本收不到这种 HID 按钮。本工具用 **RawInput 直接读手柄原始报文**，命中 Share 位后调用 PixPin 的脚本接口完成截图。
+Bind the **Share** button of an **Xbox Series controller** (Xbox Wireless Controller) to [PixPin](https://pixpin.cn) screenshots.
 
-## 硬件对象
+Windows hands the Share button over to Xbox Game Bar — press it and Game Bar pops its capture UI. PixPin's hotkeys go through `RegisterHotKey`, which cannot see HID buttons at all. This tool reads the controller's **raw HID reports** with RawInput, matches the Share bit, and calls PixPin's scripting API.
 
-| 项 | 说明 |
+## Hardware
+
+| Item | Notes |
 |---|---|
-| 手柄 | **Xbox Series 手柄**（官方名 Xbox Wireless Controller，Series X\|S 同代，带 Share 键） |
-| 连接 | 蓝牙（本机实测 `VID_045E&PID_0B13`，HID 设备 `HID\{...}VID_045E&PID_0B13...`） |
-| 系统 | Windows 10 / Windows 11 |
-| 截图程序 | PixPin 3.6+（需要其脚本接口） |
+| Controller | **Xbox Series controller** (official name *Xbox Wireless Controller*; Series X\|S generation, with a Share button) |
+| Connection | Bluetooth (verified here: `VID_045E&PID_0B13`) |
+| OS | Windows 10 / Windows 11 |
+| Screenshot app | PixPin 3.6+ (needs its scripting API) |
 
-**未验证/不适用**：Xbox One 旧款（没有 Share 键）、DualSense、第三方手柄、有线模式。
+**Not supported / not verified:** Xbox One (no Share button), DualSense, third-party controllers, wired mode.
 
-思路是通用的，但不同手柄的报文字节位置不一样。其他型号请用 [docs/protocol.md](docs/protocol.md) 抓一遍报文，定位「只在 Share 按下时变化的字节/位」，再改配置里的 `buttonByte` / `buttonMask`。
+The approach is generic, but report layouts differ between models. For other controllers, capture the packets (see `docs/protocol.md`, currently in Chinese) to find the byte/bit that changes only while Share is held, then update `buttonByte` / `buttonMask` in the config.
 
-## 功能
+## Features
 
-- **Share 键 → PixPin 全屏截图**（鼠标所在那块屏）
-- 截图动作可切换：**存文件（QuickSave）** / **剪贴板（Copy）**
-- **托盘图标**：启用/停用、切换动作、打开日志、打开保存目录、退出
-- 配置持久化，重启后保留
-- 单实例护栏：重复启动会自己退出，不会出现两个托盘图标
-- 附带 `Win+Shift+S → PrtSc` 的 AHK 翻译脚本（给 FnLock 常开、物理 PrtSc 键实际发 `Win+Shift+S` 的笔记本用）
+- **Share button → PixPin full-screen capture** (of the monitor under the mouse cursor)
+- Switchable capture action: **save to file (QuickSave)** / **clipboard (Copy)**
+- **Tray icon**: enable/disable, switch action, open log, open save folder, quit
+- Config persists across restarts
+- Single-instance guard: a duplicate launch exits by itself, no second tray icon
+- Bonus: an AHK helper that translates `Win+Shift+S` into a real `PrintScreen` (for laptops whose physical PrtSc key actually sends `Win+Shift+S` when FnLock is on)
 
-## 工作原理
+## How it works
 
-一句话：**RawInput 抓 HID 报文，找按钮字节，命中就调 PixPin 命令行。**
+In one sentence: **RawInput grabs the HID report, we locate the button byte, and on a match we drive PixPin from the command line.**
 
-Xbox Series 手柄（蓝牙）的输入报文是 16 字节，按钮状态在第 13 字节（index 12），Share = `0x08`。详细抓取与验证方法见 [docs/protocol.md](docs/protocol.md)。
+An Xbox Series controller over Bluetooth sends a 16-byte input report. Button state lives in byte 13 (`index 12`), and Share is `0x08`. See `docs/protocol.md` for how that was found.
 
-触发后执行：
+On trigger it runs:
 
 ```
 PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, ShotAction.QuickSave)"
 ```
 
-## 两个安装包：目标不同
+## Two installer packages — different targets
 
-同一个功能、同一个脚本，**只有「怎么在开机时把监听进程拉起来」不同**。用计划任务直接跑 `powershell.exe` 会在登录时弹终端窗口，下面两种都是零窗口的启动方式：
+Same feature set, same script. The only difference is **how the listener is started at logon**. A scheduled task that runs `powershell.exe` directly pops a console window on login, so both options below start with zero visible window:
 
-| | **方案 A（默认）** | **方案 B** |
+| | **Option A (default)** | **Option B** |
 |---|---|---|
-| 启动方式 | `wscript.exe` + VBS 壳 | `conhost.exe --headless` |
-| **目标** | 想「装完就不管」、系统版本不确定的普通用户 | 想要任务状态可监控、不想多一个文件的高级用户 |
-| 系统要求 | Windows 10 / 11 通用 | **仅 Windows 11 22H2（build 22621）+** |
-| 任务状态 | 启动后立刻 `0x0`（wscript 秒退） | 长期 `0x41301`（运行中，可监控） |
-| 防重复 | 脚本内命名互斥体 | `IgnoreNew` + 命名互斥体 |
-| 启动失败可见性 | 静默，看 `launcher-error.log` | 任务直接失败，更显眼 |
-| 新增文件 | 1 个 `ShareBridge.vbs` | 无 |
+| Launcher | `wscript.exe` + VBS shell | `conhost.exe --headless` |
+| **Target** | "Install and forget" users on an unknown Windows build | Users who want a monitorable task state and no extra file |
+| OS | Windows 10 / 11 | **Windows 11 22H2 (build 22621)+** |
+| Task state | `0x0` right away (wscript exits) | stays `0x41301` (running) |
+| Duplicate protection | named mutex inside the script | `IgnoreNew` + named mutex |
+| Startup failure visibility | silent, check `launcher-error.log` | task fails visibly |
+| Extra file | one `ShareBridge.vbs` | none |
 
-原理、验证清单与回滚命令见 **[docs/launchers.md](docs/launchers.md)**。
+Root cause, verification steps and rollback are in `docs/launchers.md` (Chinese).
 
-## 安装
+## Install
 
-前置：Windows 10/11 + [PixPin](https://pixpin.cn) 3.6 以上。
+Requirements: Windows 10/11 and [PixPin](https://pixpin.cn) 3.6+.
 
-下载 Release 里的对应包，解压后双击 `INSTALL-vbs.cmd` 或 `INSTALL-conhost.cmd`（会请求 UAC）。
+Download the package matching your Windows build from Releases, unzip, and double-click `INSTALL-vbs.cmd` or `INSTALL-conhost.cmd` (UAC prompt follows).
 
-或者从仓库直接装：
+Or install straight from the repository:
 
 ```powershell
-# 方案 A（默认，Win10/11 通用）
+# Option A (default, Windows 10/11)
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1
 
-# 方案 B（仅 Win11 22H2+）
+# Option B (Windows 11 22H2+ only)
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher conhost
 ```
 
-安装脚本会：
+The installer will:
 
-- 把脚本复制到 `%LOCALAPPDATA%\ShareBridge\`
-- 注册登录自启的计划任务 `ShareBridge`（最高权限）
-- 关闭 Xbox Game Bar 的截图/录制（`AppCaptureEnabled=0`、`GameDVR_Enabled=0`），否则 Share 会先被 Game Bar 吃掉
-- 立即启动监听，托盘出现图标
+- copy the script to `%LOCALAPPDATA%\ShareBridge\`
+- register the logon task `ShareBridge` (highest privileges)
+- turn off Xbox Game Bar capture/recording (`AppCaptureEnabled=0`, `GameDVR_Enabled=0`), otherwise Game Bar eats the Share press first
+- start the listener immediately; the tray icon appears
 
-PixPin 不在默认位置时：
+If PixPin lives elsewhere:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -PixPinPath "D:\Apps\PixPin\PixPin.exe"
 ```
 
-## 使用
+## Usage
 
-托盘图标右键：
+Right-click the tray icon:
 
-| 菜单项 | 作用 |
+| Menu item | What it does |
 |---|---|
-| 启用 Share 截图 | 临时停用/恢复 |
-| 截图动作 | 存文件（QuickSave）/ 剪贴板（Copy） |
-| 打开日志 | `%LOCALAPPDATA%\ShareBridge\share-bridge.log` |
-| 打开保存目录 | 截图落盘位置 |
-| 退出 | 退出监听（下次登录自动回来） |
+| Enable Share capture | Temporarily pause/resume |
+| Capture action | Save to file (QuickSave) / Clipboard (Copy) |
+| Open log | `%LOCALAPPDATA%\ShareBridge\share-bridge.log` |
+| Open save folder | Where captures land |
+| Quit | Stop the listener (comes back next logon) |
 
-配置写在 `%LOCALAPPDATA%\ShareBridge\config.json`：
+Configuration lives at `%LOCALAPPDATA%\ShareBridge\config.json`:
 
 ```json
 {"enabled":true,"action":"QuickSave","buttonByte":12,"buttonMask":8,"debounceMs":600}
 ```
 
-## 卸载
+## Uninstall
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install\uninstall.ps1
-# 连配置和日志一起删：加 -RemoveData
+# also delete config and logs: add -RemoveData
 ```
 
-## 已知限制
+## Known limitations
 
-- 只在 **Xbox Series 手柄（蓝牙）** 上验证过；其他型号需按 `docs/protocol.md` 自测后改配置
-- 监听进程需要**提权**：PixPin 若以管理员运行，普通权限进程无法通过命令行驱动它
-- 依赖 PixPin 脚本接口（3.6+），且 PixPin 需在运行
-- 关闭 Game Bar 截图是安装前提（脚本自动设置，也可在 设置 → 游戏 → 捕获 里手动关）
+- Verified only on an **Xbox Series controller over Bluetooth**; other models need `docs/protocol.md` and a config tweak
+- The listener must run **elevated**: if PixPin runs as administrator, a non-elevated process cannot drive it from the command line
+- Requires PixPin's scripting API (3.6+) and PixPin must be running
+- Game Bar capture must stay off (the installer handles it; you can also switch it off in Settings → Gaming → Captures)
 
 ## License
 
