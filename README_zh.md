@@ -63,10 +63,10 @@ PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, Sh
 或从仓库安装：
 
 ```powershell
-# 方案 A（默认，Win10/11 通用）
+# VBS 方案（默认，Win10/11 通用）
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1
 
-# 方案 B（仅 Win11 22H2+）
+# Headless 方案（仅 Win11 22H2+）
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher conhost
 ```
 

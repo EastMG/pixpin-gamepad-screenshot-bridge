@@ -23,7 +23,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File Shar
 
 ---
 
-## 方案 A：`wscript.exe` + VBS 壳（默认）
+## VBS 方案：`wscript.exe` + VBS 壳（默认）
 
 任务动作：
 
@@ -58,7 +58,7 @@ Win10 / Win11 通用。开源分发的默认选择。
 
 ---
 
-## 方案 B：`conhost.exe --headless`
+## Headless 方案：`conhost.exe --headless`
 
 任务动作：
 
@@ -84,7 +84,7 @@ conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -F
 
 ## 怎么选
 
-| | 方案 A（VBS） | 方案 B（conhost） |
+| | VBS 方案 | Headless 方案 |
 |---|---|---|
 | 可见窗口 | 无 | 无 |
 | 新增文件 | 1 个 VBS | 无 |
@@ -119,8 +119,8 @@ Get-Content (Join-Path $env:LOCALAPPDATA 'ShareBridge\share-bridge.log') -Tail 3
 
 期望：
 
-- 方案 A：`LastTaskResult = 0`，进程列表里有 `powershell` 持着 `ShareBridge.ps1`
-- 方案 B：`LastTaskResult = 0x41301`（运行中），`conhost` 与 `powershell` 都在
+- VBS 方案：`LastTaskResult = 0`，进程列表里有 `powershell` 持着 `ShareBridge.ps1`
+- Headless 方案：`LastTaskResult = 0x41301`（运行中），`conhost` 与 `powershell` 都在
 - 两种都不应该出现可见的 `powershell` / `Windows Terminal` 窗口
 - 托盘出现图标；按 Share 能截图，日志出现 `share -> QuickSave`
 

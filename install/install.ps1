@@ -2,9 +2,9 @@
 <#
     ShareBridge 安装脚本（需要管理员）
 
-    -Launcher vbs       方案 A：wscript + VBS 壳。Win10 / Win11 通用，零窗口。
+    -Launcher vbs       VBS 方案：wscript + VBS 壳。Win10 / Win11 通用，零窗口。
                         wscript 启动后立即退出，所以脚本里用命名互斥体防重复。
-    -Launcher conhost   方案 B：conhost --headless。Win11 22H2+ 才能用，
+    -Launcher conhost   Headless 方案：conhost --headless。Win11 22H2+ 才能用，
                         零窗口，且计划任务始终"运行中"，IgnoreNew 天然防重复。
 
     用法：
@@ -36,7 +36,7 @@ if (-not (Test-Admin)) {
     exit
 }
 
-# --- 方案 B 的系统要求 ---
+# --- Headless 方案的系统要求 ---
 if ($Launcher -eq 'conhost') {
     $build = [Environment]::OSVersion.Version.Build
     if ($build -lt 22621) {
@@ -119,12 +119,12 @@ On Error GoTo 0
     Write-Host "已写入 VBS: $vbsPath"
 
     $action = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $vbsPath + '"')
-    $expectText = '方案 A (wscript + VBS)'
+    $expectText = 'VBS 方案 (wscript + VBS)'
 }
 else {
     $arg = '--headless ' + $psExe + ' -NoProfile -ExecutionPolicy Bypass -STA -File "' + $scriptPath + '" -PixPinPath "' + $PixPinPath + '"'
     $action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\conhost.exe') -Argument $arg
-    $expectText = '方案 B (conhost --headless)'
+    $expectText = 'Headless 方案 (conhost --headless)'
 }
 
 # --- 注册计划任务 ---

@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # --- 单实例护栏 ---------------------------------------------------------
-# 方案 A（wscript + VBS）启动时 wscript 立刻退出，计划任务的 IgnoreNew 不再防重复，
+# VBS 方案（wscript + VBS）启动时 wscript 立刻退出，计划任务的 IgnoreNew 不再防重复，
 # 这里用命名互斥体兜底：第二个实例直接退出。
 $mutex    = $null
 $acquired = $false
