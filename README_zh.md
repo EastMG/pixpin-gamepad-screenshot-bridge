@@ -1,4 +1,4 @@
-# PixPin 手柄截图桥
+# PixPin 手柄截图键映射
 
 [English](README.md) | 简体中文
 
@@ -10,18 +10,18 @@ Windows 会把 Share 键交给 Xbox Game Bar（按一下弹 Game Bar 截图）�
 
 | 项 | 说明 |
 |---|---|
-| 手柄 | **Xbox Series 手柄**（官方名 Xbox Wireless Controller，Series X\|S 同代，带 Share 键） |
-| 连接 | 蓝牙（本机实测 `VID_045E&PID_0B13`，HID 设备 `HID\{...}VID_045E&PID_0B13...`） |
+| 手柄 | **Xbox Series 手柄**（Xbox Wireless Controller，Series X\|S，带 Share 键） |
+| 连接 | 蓝牙（实测 `VID_045E&PID_0B13`，HID 设备 `HID\{...}VID_045E&PID_0B13...`） |
 | 系统 | Windows 10 / Windows 11 |
-| 截图程序 | PixPin 3.6+（需要其脚本接口） |
+| 截图程序 | PixPin 3.6+（依赖脚本接口） |
 
-**未验证/不适用**：Xbox One 旧款（没有 Share 键）、DualSense、第三方手柄、有线模式。
+**未验证/不适用**：Xbox One 手柄（没有 Share 键）、DualSense、第三方手柄、有线模式。
 
 思路是通用的，但不同手柄的报文字节位置不一样。其他型号请用 [docs/protocol.md](docs/protocol.md) 抓一遍报文，定位「只在 Share 按下时变化的字节/位」，再改配置里的 `buttonByte` / `buttonMask`。
 
 ## 功能
 
-- **Share 键 → PixPin 全屏截图**（鼠标所在那块屏）
+- **Share 键 → PixPin 全屏截图**（焦点所在显示器）
 - 截图动作可切换：**存文件（QuickSave）** / **剪贴板（Copy）**
 - **托盘图标**：启用/停用、切换动作、打开日志、打开保存目录、退出
 - 配置持久化，重启后保留
@@ -30,7 +30,7 @@ Windows 会把 Share 键交给 Xbox Game Bar（按一下弹 Game Bar 截图）�
 
 ## 工作原理
 
-一句话：**RawInput 抓 HID 报文，找按钮字节，命中就调 PixPin 命令行。**
+**RawInput 抓 HID 报文，找按钮字节，命中就调 PixPin 命令行。**
 
 Xbox Series 手柄（蓝牙）的输入报文是 16 字节，按钮状态在第 13 字节（index 12），Share = `0x08`。详细抓取与验证方法见 [docs/protocol.md](docs/protocol.md)。
 
@@ -40,19 +40,17 @@ Xbox Series 手柄（蓝牙）的输入报文是 16 字节，按钮状态在第 
 PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, ShotAction.QuickSave)"
 ```
 
-## 两个安装包：目标不同
+## 版本
 
-同一个功能、同一个脚本，**只有「怎么在开机时把监听进程拉起来」不同**。用计划任务直接跑 `powershell.exe` 会在登录时弹终端窗口，下面两种都是零窗口的启动方式：
+**只有「监听进程拉起方法」不同**。计划任务 `powershell.exe` 会在登录时弹终端窗口，弃用。
 
-| | **方案 A（默认）** | **方案 B** |
+| | **VBS 方案** | **Headless 方案** |
 |---|---|---|
 | 启动方式 | `wscript.exe` + VBS 壳 | `conhost.exe --headless` |
-| **目标** | 想「装完就不管」、系统版本不确定的普通用户 | 想要任务状态可监控、不想多一个文件的高级用户 |
 | 系统要求 | Windows 10 / 11 通用 | **仅 Windows 11 22H2（build 22621）+** |
 | 任务状态 | 启动后立刻 `0x0`（wscript 秒退） | 长期 `0x41301`（运行中，可监控） |
 | 防重复 | 脚本内命名互斥体 | `IgnoreNew` + 命名互斥体 |
-| 启动失败可见性 | 静默，看 `launcher-error.log` | 任务直接失败，更显眼 |
-| 新增文件 | 1 个 `ShareBridge.vbs` | 无 |
+| 启动失败可见性 | `launcher-error.log` | 任务直接失败 |
 
 原理、验证清单与回滚命令见 **[docs/launchers.md](docs/launchers.md)**。
 
@@ -60,9 +58,9 @@ PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, Sh
 
 前置：Windows 10/11 + [PixPin](https://pixpin.cn) 3.6 以上。
 
-下载 Release 里的对应包，解压后双击 `INSTALL-vbs.cmd` 或 `INSTALL-conhost.cmd`（会请求 UAC）。
+下载 Release 里的对应包，解压后双击 `INSTALL-vbs.cmd` 或 `INSTALL-conhost.cmd`（需 UAC）。
 
-或者从仓库直接装：
+或从仓库安装：
 
 ```powershell
 # 方案 A（默认，Win10/11 通用）
