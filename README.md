@@ -62,10 +62,10 @@ Download the package matching your Windows build from Releases, unzip, and doubl
 Or install from the repository:
 
 ```powershell
-# Option A (default, Windows 10/11)
-powershell -ExecutionPolicy Bypass -File .\install\install.ps1
+# VBS version (Windows 10/11)
+powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher vbs
 
-# Option B (Windows 11 22H2+ only)
+# Headless version (Windows 11 22H2+ only)
 powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher conhost
 ```
 

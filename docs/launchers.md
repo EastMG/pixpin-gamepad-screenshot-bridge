@@ -23,7 +23,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File Shar
 
 ---
 
-## VBS 方案：`wscript.exe` + VBS 壳（默认）
+## VBS 方案：`wscript.exe` + VBS 壳
 
 任务动作：
 
@@ -54,7 +54,7 @@ VBS 出错是静默的（wscript 没有控制台），因此 VBS 里写 `launche
 
 ### 适用
 
-Win10 / Win11 通用。开源分发的默认选择。
+Win10 / Win11 通用，可用范围最广。
 
 ---
 

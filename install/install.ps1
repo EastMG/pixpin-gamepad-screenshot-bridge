@@ -11,15 +11,22 @@
       powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher vbs
       powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher conhost
       powershell -ExecutionPolicy Bypass -File .\install\install.ps1 -Launcher vbs -PixPinPath "D:\Apps\PixPin\PixPin.exe"
+
+    两个方案平级，没有默认值：必须显式指定 -Launcher vbs 或 -Launcher conhost。
 #>
 param(
     [string]$PixPinPath = "",
     [string]$InstallDir = "",
     [ValidateSet('vbs', 'conhost')]
-    [string]$Launcher = 'vbs'
+    [string]$Launcher = ''
 )
 
 $ErrorActionPreference = 'Stop'
+
+# 两个方案平级，没有默认值：不指定就直接报错，避免静默替你选一个
+if (-not $Launcher) {
+    throw '请指定 -Launcher vbs 或 -Launcher conhost（两种方案平级，没有默认值）'
+}
 
 function Test-Admin {
     $id = [Security.Principal.WindowsIdentity]::GetCurrent()
