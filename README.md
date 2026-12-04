@@ -10,18 +10,18 @@ Windows hands the Share button over to Xbox Game Bar — press it and Game Bar p
 
 | Item | Notes |
 |---|---|
-| Controller | **Xbox Series controller** (official name *Xbox Wireless Controller*; Series X\|S generation, with a Share button) |
-| Connection | Bluetooth (verified here: `VID_045E&PID_0B13`) |
+| Controller | **Xbox Series controller** (Xbox Wireless Controller; Series X\|S; with a Share button) |
+| Connection | Bluetooth (verified: `VID_045E&PID_0B13`) |
 | OS | Windows 10 / Windows 11 |
-| Screenshot app | PixPin 3.6+ (needs its scripting API) |
+| Screenshot app | PixPin 3.6+ (depends on its scripting API) |
 
-**Not supported / not verified:** Xbox One (no Share button), DualSense, third-party controllers, wired mode.
+**Not supported / not verified:** Xbox One controller (no Share button), DualSense, third-party controllers, wired mode.
 
 The approach is generic, but report layouts differ between models. For other controllers, capture the packets (see `docs/protocol.md`, currently in Chinese) to find the byte/bit that changes only while Share is held, then update `buttonByte` / `buttonMask` in the config.
 
 ## Features
 
-- **Share button → PixPin full-screen capture** (of the monitor under the mouse cursor)
+- **Share button → PixPin full-screen capture** (the monitor in focus)
 - Switchable capture action: **save to file (QuickSave)** / **clipboard (Copy)**
 - **Tray icon**: enable/disable, switch action, open log, open save folder, quit
 - Config persists across restarts
@@ -30,7 +30,7 @@ The approach is generic, but report layouts differ between models. For other con
 
 ## How it works
 
-In one sentence: **RawInput grabs the HID report, we locate the button byte, and on a match we drive PixPin from the command line.**
+**RawInput grabs the HID report, we locate the button byte, and on a match we drive PixPin from the command line.**
 
 An Xbox Series controller over Bluetooth sends a 16-byte input report. Button state lives in byte 13 (`index 12`), and Share is `0x08`. See `docs/protocol.md` for how that was found.
 
@@ -40,19 +40,16 @@ On trigger it runs:
 PixPin.exe -r "pixpin.directScreenShotSpRect(PixConst.SpRectScreenUnderMouse, ShotAction.QuickSave)"
 ```
 
-## Two installer packages — different targets
+## Versions
 
-Same feature set, same script. The only difference is **how the listener is started at logon**. A scheduled task that runs `powershell.exe` directly pops a console window on login, so both options below start with zero visible window:
+**The only difference is how the listener process is started.** A scheduled task running `powershell.exe` pops a console window at logon and is no longer used.
 
-| | **Option A (default)** | **Option B** |
+| | **VBS version** | **Headless version** |
 |---|---|---|
+| Package | `…-vbs.zip` | `…-conhost.zip` |
 | Launcher | `wscript.exe` + VBS shell | `conhost.exe --headless` |
-| **Target** | "Install and forget" users on an unknown Windows build | Users who want a monitorable task state and no extra file |
-| OS | Windows 10 / 11 | **Windows 11 22H2 (build 22621)+** |
-| Task state | `0x0` right away (wscript exits) | stays `0x41301` (running) |
-| Duplicate protection | named mutex inside the script | `IgnoreNew` + named mutex |
-| Startup failure visibility | silent, check `launcher-error.log` | task fails visibly |
-| Extra file | one `ShareBridge.vbs` | none |
+| OS requirement | Windows 10 / 11 | **Windows 11 22H2 (build 22621)+** |
+| Task state | `0x0` right away (wscript exits) | stays `0x41301` (running, monitorable) |
 
 Root cause, verification steps and rollback are in `docs/launchers.md` (Chinese).
 
@@ -60,9 +57,9 @@ Root cause, verification steps and rollback are in `docs/launchers.md` (Chinese)
 
 Requirements: Windows 10/11 and [PixPin](https://pixpin.cn) 3.6+.
 
-Download the package matching your Windows build from Releases, unzip, and double-click `INSTALL-vbs.cmd` or `INSTALL-conhost.cmd` (UAC prompt follows).
+Download the package matching your Windows build from Releases, unzip, and double-click `INSTALL-vbs.cmd` or `INSTALL-conhost.cmd` (UAC required).
 
-Or install straight from the repository:
+Or install from the repository:
 
 ```powershell
 # Option A (default, Windows 10/11)
