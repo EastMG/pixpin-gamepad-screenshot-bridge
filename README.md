@@ -1,6 +1,6 @@
 # PixPin 手柄截图桥
 
-**PixPin Gamepad Screenshot Bridge** — 把 **Xbox Series 手柄的 Share 键**绑到 [PixPin](https://pixpin.cn) 截图。
+**PixPin Gamepad Screenshot Bridge** — 把 **Xbox Series 手柄（Xbox Wireless Controller）的 Share 键**绑到 [PixPin](https://pixpin.cn) 截图。
 
 Windows 会把 Share 键交给 Xbox Game Bar（按一下弹 Game Bar 截图），而 PixPin 的快捷键走 `RegisterHotKey`，根本收不到这种 HID 按钮。本工具用 **RawInput 直接读手柄原始报文**，命中 Share 位后调用 PixPin 的脚本接口完成截图。
 
@@ -8,7 +8,7 @@ Windows 会把 Share 键交给 Xbox Game Bar（按一下弹 Game Bar 截图）�
 
 | 项 | 说明 |
 |---|---|
-| 手柄 | **Xbox Series 手柄**（Series X\|S 同代，带 Share 键） |
+| 手柄 | **Xbox Series 手柄**（官方名 Xbox Wireless Controller，Series X\|S 同代，带 Share 键） |
 | 连接 | 蓝牙（本机实测 `VID_045E&PID_0B13`，HID 设备 `HID\{...}VID_045E&PID_0B13...`） |
 | 系统 | Windows 10 / Windows 11 |
 | 截图程序 | PixPin 3.6+（需要其脚本接口） |
